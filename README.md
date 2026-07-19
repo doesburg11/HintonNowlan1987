@@ -46,7 +46,13 @@ the flat landscape into a gradient that selection can follow.
 
 ## The algorithm
 
-A standard generational genetic algorithm:
+A standard generational genetic algorithm. The reproduction operators —
+fitness-proportionate selection, single-point crossover, and per-gene
+mutation — are Holland's genetic algorithm from *Adaptation in Natural and
+Artificial Systems* (1975; see [References](#references)). Hinton & Nowlan's
+contribution isn't a new algorithm; it's the plastic-allele fitness
+landscape layered on top of it, which is what turns the needle-in-a-haystack
+search into something Holland's GA can actually climb.
 
 1. **Initialize** a population of 1000 individuals; each gene is correct
    with probability 0.25, incorrect with probability 0.25, and plastic
