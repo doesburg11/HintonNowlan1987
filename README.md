@@ -94,3 +94,10 @@ Reading the plot:
   **best fitness** hits the maximum of 20 as soon as a lucky, low-plasticity,
   high-fitness individual appears for selection to amplify (around
   generation 15 here).
+
+## References
+
+- Hinton, G. E., & Nowlan, S. J. (1987). *How Learning Can Guide Evolution.*
+  Complex Systems, 1, 495–502.
+- Holland, J. H. (1975). *Adaptation in Natural and Artificial Systems.*
+  University of Michigan Press.
