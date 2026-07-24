@@ -47,10 +47,14 @@ class Config:
     max_learning_trials: int = 1000
     mutation_rate: float = 0.001       # per-gene probability of mutation
     crossover_rate: float = 1.0        # probability a mating pair recombines
-    base_fitness: float = 1.0          # fitness if correct phenotype is never found
-    max_fitness: float = 20.0          # fitness of an individual born already correct
-    p_init_correct: float = 0.25       # initial fraction of fixed-correct alleles
-    p_init_incorrect: float = 0.25     # initial fraction of fixed-incorrect alleles
+    # fitness if correct phenotype is never found
+    base_fitness: float = 1.0
+    # fitness of an individual born already correct
+    max_fitness: float = 20.0
+    # initial fraction of fixed-correct alleles
+    p_init_correct: float = 0.25
+    # initial fraction of fixed-incorrect alleles
+    p_init_incorrect: float = 0.25
     # remaining probability mass (0.5 by default) is plastic '?'
     seed: int | None = 42
 
@@ -64,15 +68,22 @@ class History:
     best_fitness: list = field(default_factory=list)
 
 
-def initialize_population(cfg: Config, rng: np.random.Generator) -> np.ndarray:
+def initialize_population(
+    cfg: Config, rng: np.random.Generator
+) -> np.ndarray:
     r = rng.random((cfg.pop_size, cfg.genome_length))
-    genome = np.full((cfg.pop_size, cfg.genome_length), PLASTIC, dtype=np.int8)
+    genome = np.full(
+        (cfg.pop_size, cfg.genome_length), PLASTIC, dtype=np.int8
+    )
     genome[r < cfg.p_init_correct] = CORRECT
-    genome[(r >= cfg.p_init_correct) & (r < cfg.p_init_correct + cfg.p_init_incorrect)] = INCORRECT
+    incorrect_cutoff = cfg.p_init_correct + cfg.p_init_incorrect
+    genome[(r >= cfg.p_init_correct) & (r < incorrect_cutoff)] = INCORRECT
     return genome
 
 
-def evaluate_fitness(genome: np.ndarray, cfg: Config, rng: np.random.Generator) -> np.ndarray:
+def evaluate_fitness(
+    genome: np.ndarray, cfg: Config, rng: np.random.Generator
+) -> np.ndarray:
     """
     Individuals with a fixed-incorrect gene can never reach the correct
     phenotype -> baseline fitness.
@@ -95,12 +106,14 @@ def evaluate_fitness(genome: np.ndarray, cfg: Config, rng: np.random.Generator) 
     viable = ~has_wrong_fixed
     k = num_plastic[viable]
     p_success = np.power(0.5, k.astype(np.float64))
-    trials_needed = rng.geometric(p_success)  # 1-indexed trial of first success
+    # 1-indexed trial of first success
+    trials_needed = rng.geometric(p_success)
 
     found = trials_needed <= cfg.max_learning_trials
     viable_fitness = np.full(k.shape, cfg.base_fitness, dtype=np.float64)
     t = trials_needed[found]
-    viable_fitness[found] = cfg.base_fitness + (cfg.max_fitness - cfg.base_fitness) * (
+    fitness_range = cfg.max_fitness - cfg.base_fitness
+    viable_fitness[found] = cfg.base_fitness + fitness_range * (
         cfg.max_learning_trials - t + 1
     ) / cfg.max_learning_trials
 
@@ -108,16 +121,20 @@ def evaluate_fitness(genome: np.ndarray, cfg: Config, rng: np.random.Generator) 
     return fitness
 
 
-def select_parents(genome: np.ndarray, fitness: np.ndarray, rng: np.random.Generator) -> np.ndarray:
+def select_parents(
+    genome: np.ndarray, fitness: np.ndarray, rng: np.random.Generator
+) -> np.ndarray:
     """Fitness-proportionate (roulette wheel) selection, with replacement."""
     probs = fitness / fitness.sum()
     idx = rng.choice(len(fitness), size=len(fitness), p=probs)
     return genome[idx]
 
 
-def crossover(parents: np.ndarray, cfg: Config, rng: np.random.Generator) -> np.ndarray:
-    """Single-point crossover on consecutive pairs of the (already-shuffled-by-
-    selection) parent population."""
+def crossover(
+    parents: np.ndarray, cfg: Config, rng: np.random.Generator
+) -> np.ndarray:
+    """Single-point crossover on consecutive pairs of the
+    (already-shuffled-by-selection) parent population."""
     offspring = parents.copy()
     for i in range(0, cfg.pop_size - 1, 2):
         if rng.random() < cfg.crossover_rate:
@@ -129,7 +146,9 @@ def crossover(parents: np.ndarray, cfg: Config, rng: np.random.Generator) -> np.
     return offspring
 
 
-def mutate(genome: np.ndarray, cfg: Config, rng: np.random.Generator) -> np.ndarray:
+def mutate(
+    genome: np.ndarray, cfg: Config, rng: np.random.Generator
+) -> np.ndarray:
     """Each gene independently mutates to a uniformly random allele
     (correct/incorrect/plastic) with probability mutation_rate."""
     mutate_mask = rng.random(genome.shape) < cfg.mutation_rate
@@ -154,8 +173,10 @@ def run_simulation(cfg: Config) -> History:
 
         print(
             f"gen {gen:3d}  correct={history.correct[-1]:.3f}  "
-            f"incorrect={history.incorrect[-1]:.3f}  plastic={history.plastic[-1]:.3f}  "
-            f"mean_fitness={history.mean_fitness[-1]:.3f}  best_fitness={history.best_fitness[-1]:.3f}"
+            f"incorrect={history.incorrect[-1]:.3f}  "
+            f"plastic={history.plastic[-1]:.3f}  "
+            f"mean_fitness={history.mean_fitness[-1]:.3f}  "
+            f"best_fitness={history.best_fitness[-1]:.3f}"
         )
 
         parents = select_parents(genome, fitness, rng)
@@ -182,8 +203,16 @@ def plot_history(history: History, cfg: Config, out_path: str) -> None:
     ax1.legend(loc="center right")
     ax1.grid(alpha=0.3)
 
-    ax2.plot(gens, history.mean_fitness, label="mean fitness", color="#9467bd")
-    ax2.plot(gens, history.best_fitness, label="best fitness", color="#8c564b", linestyle="--")
+    ax2.plot(
+        gens, history.mean_fitness, label="mean fitness", color="#9467bd"
+    )
+    ax2.plot(
+        gens,
+        history.best_fitness,
+        label="best fitness",
+        color="#8c564b",
+        linestyle="--",
+    )
     ax2.set_xlabel("generation")
     ax2.set_ylabel("fitness")
     ax2.legend(loc="lower right")
@@ -194,7 +223,7 @@ def plot_history(history: History, cfg: Config, out_path: str) -> None:
     print(f"\nSaved plot to {out_path}")
 
 
-def parse_args() -> Config:
+def parse_args() -> tuple[Config, str]:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--genome-length", type=int, default=20)
     p.add_argument("--pop-size", type=int, default=1000)
