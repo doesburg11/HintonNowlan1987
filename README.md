@@ -101,6 +101,30 @@ Reading the plot:
   high-fitness individual appears for selection to amplify (around
   generation 15 here).
 
+## How close is this to the paper?
+
+Checked 2026-12-17 against Figure 2 of the paper, by eye, and with 20 seeds
+(0-19) per setting. Shares of alleles after 50 generations:
+
+| | correct | incorrect | plastic |
+|---|---|---|---|
+| Paper, Figure 2 (one typical run) | about 55% | 0% | about 45% |
+| This script, default (mutation 0.001) | 70-81% | 0% | 19-30% |
+| This script, `--mutation-rate 0` | 73-81% | 0% | 19-27% |
+
+- **The pattern is the same:** incorrect alleles disappear, correct alleles
+  spread, plastic alleles decline but persist.
+- **The levels are not.** The paper's curves are flat from about generation 20;
+  here correct alleles are still rising at generation 50.
+- The paper does not mention mutation, but leaving it out does not close the
+  gap. The reason for the difference has not been found.
+- The paper reports that evolution without learning never solved the problem.
+  This script has no version without learning, so that is not tested here.
+
+```bash
+for s in $(seq 0 19); do python3 baldwin_effect.py --seed $s --out /tmp/hn.png | tail -2; done
+```
+
 ## References
 
 - Hinton, G. E., & Nowlan, S. J. (1987). *How Learning Can Guide Evolution.*
